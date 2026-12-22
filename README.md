@@ -6,7 +6,7 @@ Jedno polecenie robi cały przebieg:
 
 1. Wykrywacz szuka w szkicu zwrotów i układów typowych dla AI i podaje numery linii.
 2. Humanizer przepisuje tekst w osobnej sesji Claude. Dostaje listę trafień, katalog wzorców i próbkę Twojego stylu.
-3. Czyszczenie usuwa niewidoczne znaki, podmienione litery i pauzy.
+3. Czyszczenie usuwa niewidoczne znaki i pauzy, a podmienione litery zamienia na właściwe.
 4. Kontrola porównuje liczby, adresy URL i e-maile ze szkicem. Jeśli coś się zmieniło, program próbuje jeszcze raz, a potem przerywa i nie zapisuje wyniku.
 
 ## Instalacja
@@ -46,7 +46,7 @@ python3 copywriting.py check gotowe.txt --source szkic.txt
 
 ## Czego program nie zrobi
 
-Nie sprawdzi, czy fakty w szkicu są prawdziwe, i nie porówna sam nazwisk ani cytatów. Trafienia wykrywacza są podpowiedzią, a nie dowodem, że tekst napisało AI. Program nie gwarantuje też wyniku w detektorach AI.
+Nie sprawdzi, czy fakty w szkicu są prawdziwe, i nie porówna sam nazwisk ani cytatów. Trafienia wykrywacza to podpowiedzi i nie dowodzą, że tekst napisało AI. Program nie gwarantuje też wyniku w detektorach AI.
 
 ## Aktualizacja
 

@@ -5,6 +5,7 @@ import contextlib
 import io
 import re
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -18,7 +19,7 @@ def rules(text):
 
 def reply(*texts):
     queue = list(texts)
-    return lambda prompt, model, effort: queue.pop(0)
+    return lambda prompt, model, effort, timeout: queue.pop(0)
 
 
 class Lint(unittest.TestCase):
@@ -60,6 +61,26 @@ class Facts(unittest.TestCase):
         self.assertTrue(c.fact_problems("Opinia: [UZUPEŁNIJ: klient]", "Opinia."))
         self.assertEqual(c.fact_problems("Adres https://a.pl/x.", "**https://a.pl/x**"), [])
 
+    def test_signs_thousands_and_repeats(self):
+        self.assertTrue(c.fact_problems("Temperatura -5 stopni", "Temperatura 5 stopni"))
+        self.assertTrue(c.fact_problems("Cena 1 200 zł", "Cena 200 zł plus 1 zł"))
+        self.assertTrue(c.fact_problems("Budżet 10 zł, koszt 10 zł", "Budżet 10 zł"))
+        self.assertEqual(c.fact_problems("Cena 1 200 zł, 2-3 dni", "W 2-3 dni za 1200 zł"), [])
+
+    def test_urls_kept_exactly(self):
+        self.assertTrue(c.fact_problems("https://example.com/a_(b)", "https://example.com/a_(b"))
+        self.assertEqual(c.fact_problems("(https://example.com/a_(b))", "https://example.com/a_(b)."), [])
+        url = "https://example.com/a\u2013b"
+        self.assertEqual(c.clean_text(f"Tu \u2013 {url}")[0], f"Tu - {url}")
+        self.assertEqual(c.humanize(f"Zobacz {url}", engine=reply(f"Zobacz: {url}")), f"Zobacz: {url}\n")
+
+    def test_long_input_is_fast(self):
+        for chunk in ("a", "a.", "1 ", "1", "word ", "A ", "ala - ", "! ", "https://a.pl/x) ", "- **a** b\n", "nie tylko "):
+            text = (chunk * c.MAX_BYTES)[:c.MAX_BYTES]
+            start = time.monotonic()
+            c.facts(text), c.lint(text), c.clean_text(text)
+            self.assertLess(time.monotonic() - start, 5, chunk)
+
 
 class Humanize(unittest.TestCase):
     def test_retry_then_success(self):
@@ -69,6 +90,18 @@ class Humanize(unittest.TestCase):
         with self.assertRaises(c.ToolError) as e:
             c.humanize("Mamy 3 biura.", engine=reply("Mamy 4.", "Mamy 5."))
         self.assertEqual(e.exception.code, 4)
+
+    def test_attempts_share_one_time_limit(self):
+        seen = []
+
+        def engine(prompt, model, effort, timeout):
+            seen.append(timeout)
+            time.sleep(0.02)
+            return "Mamy 4."
+        with self.assertRaises(c.ToolError):
+            c.humanize("Mamy 3.", engine=engine)
+        self.assertLess(seen[1], seen[0])
+        self.assertLessEqual(seen[0], c.TIMEOUT_S)
 
     def test_output_cleaned_and_unfenced(self):
         self.assertEqual(c.humanize("Ala ma kota", engine=reply("```\nAla\u200b \u2014 kot\n```")), "Ala - kot\n")

@@ -32,7 +32,7 @@ Przeczytaj `references/anti-slop.md` i napisz szkic do pliku, np. `szkic.txt`. J
 python3 ~/.claude/skills/copywriting/scripts/copywriting.py run szkic.txt -o gotowe.txt --voice styl.txt
 ```
 
-Pomiń `--voice`, gdy nie ma próbki. Przebieg trwa zwykle od kilkudziesięciu sekund do kilku minut, więc ustaw dla polecenia limit czasu 600000 ms.
+Pomiń `--voice`, gdy nie ma próbki. Krótki tekst zajmuje zwykle do minuty. Program sam kończy po 540 s, więc ustaw dla polecenia limit czasu 600000 ms.
 
 Kody wyjścia:
 - `0`: gotowe, tekst jest w pliku wynikowym. Raport na `stderr` może wymieniać wzorce do ręcznej oceny.
